@@ -6,6 +6,39 @@ pedidos de resposta e estimativa estatística do tempo restante por tarefa.
 Desenvolvido por Diogo Carvalho. Este projeto não é um produto oficial da OpenAI
 ou da Microsoft.
 
+[Instalar no computador](#comece-no-computador) ·
+[Usar no celular](#acompanhar-pelo-celular)
+
+## Prévia do painel
+
+Capturas da interface real com projetos, atividades e tempos fictícios.
+Nenhum chat ou dado privado foi usado. As telas de celular foram simuladas
+no navegador; os tempos ilustram a interface e não medem a precisão do motor.
+
+### Computador
+
+Tela de 1440 × 1000, com sessões em execução e aguardando resposta.
+
+![Computador com duas sessões fictícias](docs/images/desktop.png)
+
+### Notebook
+
+Tela de 1280 × 800, com dois cards lado a lado.
+
+![Notebook: tempos e atividades fictícios](docs/images/notebook.png)
+
+### Celular na vertical
+
+Tela de 390 × 844, com cards em uma coluna e rolagem para as demais sessões.
+
+![Celular na vertical: sessão fictícia](docs/images/mobile-portrait.png)
+
+### Celular na horizontal
+
+Tela de 844 × 390, com o layout compacto e dois cards lado a lado.
+
+![Celular na horizontal: sessões fictícias](docs/images/mobile-landscape.png)
+
 ## Comece no computador
 
 Pré-requisitos: Git, **Node.js 24.22.3** e **pnpm 10.34.9**.
