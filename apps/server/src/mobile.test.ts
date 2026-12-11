@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { createServer, request } from 'node:http';
 import type { Server, IncomingHttpHeaders } from 'node:http';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -134,6 +140,20 @@ test('mobile gateway fails closed, authenticates, restricts origins, proxies onl
   assert(cookie.includes('HttpOnly; Secure; SameSite=Strict'));
   const authenticated = { Cookie: cookie.split(';')[0]! };
   assert.equal((await call(port, '/', { headers: authenticated })).status, 200);
+  assert.equal(
+    (await call(port, '/assets/app.js', { headers: authenticated })).status,
+    200,
+  );
+  // A link introduced after build enumeration must never expose its target.
+  const target = join(directory, 'synthetic-private.txt');
+  writeFileSync(target, 'synthetic-private-content');
+  rmSync(join(directory, 'assets', 'app.js'));
+  symlinkSync(target, join(directory, 'assets', 'app.js'));
+  const replaced = await call(port, '/assets/app.js', {
+    headers: authenticated,
+  });
+  assert.equal(replaced.status, 500);
+  assert(!replaced.body.includes('synthetic-private-content'));
   assert.equal(
     (await call(port, '/api/sessions', { headers: authenticated })).status,
     200,

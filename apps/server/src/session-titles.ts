@@ -1,7 +1,8 @@
-import { constants, openSync, fstatSync, readSync, closeSync } from 'node:fs';
+import { fstatSync, readSync, closeSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { sanitizeText } from '@codex-monitor/codex-reader';
+import { openReadOnlyFile } from './read-only-file.js';
 
 /** Optional, incremental read-only chat index; no prompts or Codex database are accessed. */
 export class SessionTitleReader {
@@ -26,10 +27,7 @@ export class SessionTitleReader {
   refresh(): void {
     let fd: number | undefined;
     try {
-      fd = openSync(
-        this.path,
-        constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-      );
+      fd = openReadOnlyFile(this.path);
       const info = fstatSync(fd);
       if (!info.isFile()) return;
       const identity = `${info.dev}:${info.ino}`;

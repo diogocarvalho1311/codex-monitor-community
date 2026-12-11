@@ -1,8 +1,9 @@
-import { constants, openSync, fstatSync, readSync, closeSync } from 'node:fs';
+import { fstatSync, readSync, closeSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { sanitizeText } from '@codex-monitor/codex-reader';
 import type { AgentActivity, CodexSession } from '@codex-monitor/shared';
+import { openReadOnlyFile } from './read-only-file.js';
 
 /** Read only reports for known session IDs; bounded IO and cache never retain board paths/text wholesale. */
 export class AgentStatusReader {
@@ -61,10 +62,7 @@ export class AgentStatusReader {
   ): Omit<AgentActivity, 'freshness'> | null {
     let descriptor: number | undefined;
     try {
-      descriptor = openSync(
-        join(this.directory!, `${id}.json`),
-        constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-      );
+      descriptor = openReadOnlyFile(join(this.directory!, `${id}.json`));
       const info = fstatSync(descriptor);
       if (!info.isFile() || info.size > 65536) return null;
       const bytes = Buffer.alloc(Math.min(65537, info.size + 1));

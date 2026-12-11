@@ -1,6 +1,7 @@
-import { constants, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { closeSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { openReadOnlyFile } from './read-only-file.js';
 
 const mediaTypes: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -56,9 +57,13 @@ export function createAssets(directory: string) {
     );
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('X-Frame-Options', 'DENY');
-    const body = readFileSync(file, {
-      flag: constants.O_RDONLY | constants.O_NOFOLLOW,
-    });
+    const descriptor = openReadOnlyFile(file);
+    let body: Buffer;
+    try {
+      body = readFileSync(descriptor);
+    } finally {
+      closeSync(descriptor);
+    }
     response.writeHead(200).end(request.method === 'HEAD' ? undefined : body);
     return true;
   };
