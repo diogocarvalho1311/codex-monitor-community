@@ -43,4 +43,8 @@ ACLs da pasta do usuário; os bits POSIX não garantem as mesmas permissões.
 - **Porta ocupada:** existe outro coletor. Não inicie dois serviços para a mesma
   instalação; remova a inicialização antiga antes de substituí-la.
 - **Celular não conecta:** confirme coletor, `cloudflared`, internet, URL atual e
-  senha atual. Uma URL antiga deixa de funcionar após encerrar o túnel.
+  senha atual. O endereço temporário pode levar alguns segundos para responder.
+  Se o navegador indicar falha de DNS, a rede pode estar bloqueando domínios
+  temporários; teste outra rede ou use uma implantação privada revisada, sem
+  desativar proteções nem mudar DNS global como solução automática. Uma URL
+  antiga deixa de funcionar após encerrar o túnel.

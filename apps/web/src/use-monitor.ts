@@ -12,7 +12,7 @@ export function useMonitor() {
   const [connection, setConnection] = useState<
     'connecting' | 'connected' | 'disconnected'
   >('connecting');
-  /** Ask for loopback access only after a click; never contact the Mac on initial hosted load. */
+  /** Ask for loopback access only after a click; never contact the computer on initial hosted load. */
   async function connectLocal() {
     if (requestingAccess) return;
     setRequestingAccess(true);

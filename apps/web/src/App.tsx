@@ -221,6 +221,18 @@ export function App() {
                   {accessError}
                 </p>
               )}
+              <p>
+                Primeiro acesso? Instale o coletor no computador em que usa o
+                Codex. Para o celular, siga o guia de acesso móvel.
+              </p>
+              <a
+                className="text-button"
+                href="https://github.com/diogocarvalho1311/codex-monitor-community#comece-no-computador"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Ver instruções de instalação
+              </a>
             </div>
           ) : visible.length ? (
             viewMode === 'gallery' ? (

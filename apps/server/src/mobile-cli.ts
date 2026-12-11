@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createMobileGateway } from './mobile.js';
+import { quickTunnelOrigin } from './quick-tunnel.js';
 
 /** Start an opt-in temporary tunnel; credentials and sessions exist only until this process stops. */
 async function main() {
@@ -35,7 +36,7 @@ async function main() {
   function inspect(chunk: Buffer) {
     if (printed) return;
     buffer = (buffer + chunk.toString()).slice(-8192);
-    const url = buffer.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com\b/)?.[0];
+    const url = quickTunnelOrigin(buffer);
     if (!url) return;
     gateway.setPublicOrigin(url);
     printed = true;

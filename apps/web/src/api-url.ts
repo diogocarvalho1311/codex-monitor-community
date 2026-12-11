@@ -1,4 +1,4 @@
-/** Hosted builds talk directly to this Mac; session data never crosses the hosting service. */
+/** Hosted builds talk directly to this computer; session data never crosses the hosting service. */
 export const requiresLocalConnection = import.meta.env.MODE === 'cloudflare';
 
 /** Keep HTTP, SSE and detail requests on the same local collector in hosted builds. */

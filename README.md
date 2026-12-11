@@ -106,8 +106,9 @@ O celular não lê diretamente os arquivos do VS Code.
 6. Para encerrar e revogar o acesso de todos os dispositivos, pressione `Ctrl+C`
    no terminal móvel. A senha muda a cada nova execução.
 
-A URL sozinha não dá acesso às sessões. A senha não entra na URL, em arquivos,
-no Git nem em `localStorage`. O navegador recebe um cookie `Secure`, `HttpOnly`
+A URL sozinha não dá acesso às sessões. O programa não coloca a senha na URL, em arquivos,
+no Git nem em `localStorage`. Não redirecione a saída do comando para logs que
+você possa compartilhar. O navegador recebe um cookie `Secure`, `HttpOnly`
 e `SameSite=Strict`, com duração máxima de oito horas. A página de login limita
 as tentativas. Compartilhar a senha concede acesso aos dados exibidos no painel.
 
