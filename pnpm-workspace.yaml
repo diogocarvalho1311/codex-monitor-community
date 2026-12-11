@@ -1,0 +1,11 @@
+# Discover only the two application and five package directories.
+packages:
+  - apps/*
+  - packages/*
+
+# Only esbuild needs its upstream binary-selection installation script.
+onlyBuiltDependencies:
+  - esbuild
+
+# Refuse dependency graphs with incompatible peer requirements.
+strictPeerDependencies: true

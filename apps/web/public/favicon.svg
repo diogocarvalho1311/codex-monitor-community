@@ -1,0 +1,28 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 32 32"
+  role="img"
+  aria-labelledby="title"
+>
+  <title id="title">Codex Monitor</title>
+  <!-- Bold terminal strokes and a blue activity light remain distinct at 16 px. -->
+  <rect
+    x="1"
+    y="1"
+    width="30"
+    height="30"
+    rx="7"
+    fill="#111d23"
+    stroke="#34505c"
+    stroke-width="2"
+  />
+  <path
+    d="m8 10 6 6-6 6m10 0h6"
+    fill="none"
+    stroke="#45f4d1"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="24" cy="8" r="3" fill="#6aafff" />
+</svg>

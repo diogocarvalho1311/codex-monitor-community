@@ -1,0 +1,10 @@
+#!/bin/sh
+# Inspect the index and run the repository privacy gate before a local commit.
+set -eu
+git status --short
+git ls-files
+git diff --cached --stat
+node scripts/check-repository.mjs --staged
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --no-banner
+fi

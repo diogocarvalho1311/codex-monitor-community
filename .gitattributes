@@ -1,0 +1,5 @@
+# Normalize text files across platforms and preserve binary assets.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

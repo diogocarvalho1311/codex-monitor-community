@@ -1,0 +1,10 @@
+#!/bin/sh
+# Recheck tracked files and committed history before allowing an outbound push.
+set -eu
+git status --short
+git ls-files
+git diff --cached --stat
+node scripts/check-repository.mjs
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --redact --no-banner
+fi

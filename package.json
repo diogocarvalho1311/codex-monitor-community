@@ -1,0 +1,44 @@
+{
+  "name": "codex-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24.22.3 <25",
+    "pnpm": ">=10.34.9 <11"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @codex-monitor/codex-reader --filter @codex-monitor/eta-engine build && node scripts/dev.mjs",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm --filter @codex-monitor/codex-reader --filter @codex-monitor/eta-engine build && pnpm -r --if-present typecheck",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm --filter @codex-monitor/codex-reader --filter @codex-monitor/eta-engine build && node --test scripts/service-config.test.mjs scripts/review-eta.test.mjs && pnpm -r --if-present test",
+    "security:check": "node scripts/check-repository.mjs",
+    "eta:compare": "pnpm --filter @codex-monitor/eta-engine build && node scripts/compare-eta.mjs",
+    "eta:report": "pnpm --filter @codex-monitor/eta-engine build && node scripts/report-eta.mjs",
+    "security:secrets": "gitleaks git --staged --redact --no-banner",
+    "hooks:install": "git config --local core.hooksPath scripts/hooks",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm security:check",
+    "build:cloudflare": "pnpm --filter @codex-monitor/web build --mode cloudflare --outDir dist-cloudflare",
+    "start": "pnpm --filter @codex-monitor/server start",
+    "mobile": "node apps/server/dist/mobile-cli.js",
+    "eta:review": "pnpm --filter @codex-monitor/eta-engine build && node scripts/review-eta.mjs",
+    "service:install": "node scripts/service.mjs install",
+    "service:remove": "node scripts/service.mjs remove"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "prettier": "3.10.1",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0"
+  }
+}

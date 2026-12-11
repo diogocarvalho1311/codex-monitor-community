@@ -1,0 +1,6 @@
+# Only public interface files are hosted. Local session requests go directly to loopback.
+/*
+  Content-Security-Policy: default-src 'self'; connect-src 'self' http://127.0.0.1:4317; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
