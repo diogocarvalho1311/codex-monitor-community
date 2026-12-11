@@ -442,8 +442,10 @@ test('text is bounded and common private paths and assignments are redacted', ()
     'Open [caminho local] password=[omitido]',
   );
   assert.equal(sanitizeText('x'.repeat(3000)).length, 2000);
+  // Directory discovery returns a native absolute path, including on Windows.
+  const codexHome = join(tmpdir(), 'synthetic-codex');
   assert.equal(
-    resolveSessionsDirectory({ codexHome: '/synthetic/codex' }),
-    '/synthetic/codex/sessions',
+    resolveSessionsDirectory({ codexHome }),
+    join(codexHome, 'sessions'),
   );
 });
