@@ -33,6 +33,9 @@ export interface HistoryStore {
 /** Narrow persistent projection: turn IDs, prompts, paths, names and raw payloads are omitted. */
 function statisticalRecord(task: TaskObservation): TaskObservation {
   return {
+    ...(task.requestCount === undefined
+      ? {}
+      : { requestCount: task.requestCount }),
     id: task.id,
     turnId: '',
     projectId: task.projectId,
@@ -50,6 +53,9 @@ function statisticalRecord(task: TaskObservation): TaskObservation {
     waitSeconds: task.waitSeconds,
     waitingSince: task.waitingSince,
     checkpoints: task.checkpoints.map((point) => ({
+      ...(point.requestCount === undefined
+        ? {}
+        : { requestCount: point.requestCount }),
       activeSeconds: point.activeSeconds,
       operations: { ...point.operations },
       errors: point.errors,

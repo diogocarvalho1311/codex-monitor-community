@@ -31,9 +31,18 @@ export function comparableHistory(
       run.source === task.source &&
       run.model === task.model,
   );
+  const refinements: string[] = [];
+  const requestCount = task.requestCount ?? 0;
+  const sameRequests = cohort.filter(
+    (run) => landmarkAt(run, age)?.requestCount === requestCount,
+  );
+  if (requestCount > 1 || (requestCount === 1 && sameRequests.length >= 8)) {
+    // Mandatory matching: a final count or a later message must never stand in for an earlier landmark.
+    cohort = sameRequests;
+    refinements.push('request-scope');
+  }
   const comparableTasks = cohort.length;
   cohort = cohort.filter((run) => activeSeconds(run, 0) > age);
-  const refinements: string[] = [];
   const narrow = (
     predicate: (run: TaskObservation) => boolean,
     label: string,

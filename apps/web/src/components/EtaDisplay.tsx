@@ -44,6 +44,9 @@ export function EtaDisplay({
         )}
         <TimeValue label={label} />
       </span>
+      {eta?.reason === 'scope-changed' && (
+        <span className="eta-confidence">Novo pedido recebido</span>
+      )}
       {eta?.state === 'available' && (
         <>
           <span className="eta-confidence">{confidenceSummary(eta)}</span>
@@ -74,7 +77,13 @@ export function EtaDetails({
       <dl className="detail-metadata">
         <div>
           <dt>Estado do cálculo</dt>
-          <dd>{eta ? etaStateLabels[eta.state] : 'Não calculado'}</dd>
+          <dd>
+            {eta?.reason === 'scope-changed'
+              ? 'Recalculando o pedido atualizado'
+              : eta
+                ? etaStateLabels[eta.state]
+                : 'Não calculado'}
+          </dd>
         </div>
         <div>
           <dt>Tempo de espera atual</dt>

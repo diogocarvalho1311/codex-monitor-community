@@ -46,6 +46,8 @@ export interface CodexTurn {
   startedAt: string | null;
   /** Explicit task completion, failure or interruption timestamp. */
   endedAt: string | null;
+  /** Accepted user requests in this execution; duplicates, IDE context and structured answers are excluded. */
+  requestCount?: number;
 }
 
 /** Bounded self-report from Agent Status; never evidence of execution or completion. */

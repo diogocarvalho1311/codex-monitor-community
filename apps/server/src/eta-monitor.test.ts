@@ -48,6 +48,15 @@ test(
         'turn_context',
         { turn_id: 'current', model: 'synthetic-model' },
         now - 59000,
+      ) +
+      record(
+        'event_msg',
+        {
+          type: 'user_message',
+          turn_id: 'current',
+          message: 'Synthetic initial task',
+        },
+        now - 58000,
       );
     await writeFile(path, content);
     const reader = new SessionMonitor({
@@ -154,6 +163,30 @@ test(
       aged.sessions[0]!.eta!.maxRemainingSeconds! <
         first.sessions[0]!.eta!.maxRemainingSeconds!,
     );
+    const additional = record(
+      'event_msg',
+      {
+        type: 'user_message',
+        turn_id: 'current',
+        message: 'Synthetic additional work',
+      },
+      now + 20010,
+    );
+    await appendFile(path, additional);
+    content += additional;
+    await reader.refresh();
+    monitor.refresh(now + 20010);
+    let expanded = await next();
+    while (expanded.sessions[0]?.latestTurn?.requestCount !== 2)
+      expanded = await next();
+    assert.equal(expanded.sessions[0]!.status, 'running');
+    assert.equal(
+      expanded.sessions[0]!.latestTurn!.startedAt,
+      new Date(now - 60000).toISOString(),
+    );
+    assert.equal(expanded.sessions[0]!.eta!.state, 'estimating');
+    assert.equal(expanded.sessions[0]!.eta!.reason, 'scope-changed');
+    assert.equal(expanded.sessions[0]!.eta!.medianRemainingSeconds, null);
     const wait = record(
       'response_item',
       {

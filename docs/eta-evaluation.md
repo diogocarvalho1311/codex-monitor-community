@@ -9,6 +9,31 @@ até 128 pontos por tarefa. Ao observar uma conclusão explícita e confiável,
 compara essas previsões com o tempo ativo realmente restante. Esperas humanas
 confirmadas são descontadas. Tarefas interrompidas ou ambíguas não viram acertos.
 
+## Novos pedidos durante a execução
+
+O tempo exibido estima quanto falta para a execução atual terminar, considerando
+as mensagens adicionais recebidas durante ela. Ele pode aumentar quando o pedido
+muda; não é uma contagem regressiva fixa nem soma minutos por mensagem.
+
+Uma mensagem adicional invalida o cache da estimativa imediatamente, preservando
+o início e o tempo já decorrido da execução. O histórico passa a exigir pelo
+menos oito exemplos com a mesma quantidade de pedidos conhecida naquele ponto.
+Contagens finais e mensagens recebidas mais tarde nunca substituem esses dados.
+Se faltar suporte, o painel mostra **Recalculando… / Novo pedido recebido**, sem
+reaproveitar o número do pedido anterior. A confiança permanece baixa enquanto
+a precisão desse caso não tiver validação separada.
+
+O monitor reconhece mensagens, não interpreta o esforço descrito no texto.
+Uma explicação curta e uma tarefa grande podem ambas alterar o pedido.
+Respostas estruturadas a perguntas, contexto do IDE e registros duplicados não
+aumentam a contagem. O banco retém apenas contagens numéricas nos marcos da
+execução, sem textos. Registros antigos sem contagem continuam compatíveis,
+mas não sustentam uma previsão de escopo ampliado até serem relidos.
+
+Uma conclusão explícita encerra essa execução. Um novo início confirmado tem
+seus próprios limites; o painel não inventa uma fila nem controla o que o agente
+vai realizar. Esperas por resposta humana continuam separadas do tempo ativo.
+
 ## Revisão por duração
 
 ```sh

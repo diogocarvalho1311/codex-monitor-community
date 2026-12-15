@@ -135,6 +135,7 @@ export class EtaEngine {
     const previous = this.cache.get(task.id);
     const age = activeSeconds(task, now);
     const scope = JSON.stringify({
+      requestCount: task.requestCount,
       operations: task.operations,
       errors: task.errors,
       plan: task.plan,

@@ -32,6 +32,8 @@ export const confidenceLimitations: Record<EtaConfidenceLimitation, string> = {
     'A precisão da estimativa central ainda não foi medida online.',
   'high-median-error':
     'O erro relativo médio da estimativa central supera o limite de 60%.',
+  'scope-change-unvalidated':
+    'A precisão após novas mensagens na mesma execução ainda não foi validada separadamente.',
 };
 
 /** Reliability context shared by the compact tooltip and expanded diagnosis. */
@@ -48,6 +50,8 @@ export function confidenceExplanation(eta: EtaPrediction): string {
 export function confidenceSummary(eta: EtaPrediction): string {
   if (eta.confidence !== 'low')
     return `Confiança ${confidenceLabels[eta.confidence].toLowerCase()}`;
+  if (eta.diagnostics?.limitations.includes('scope-change-unvalidated'))
+    return 'Novo pedido · em validação';
   const diagnostics = eta.diagnostics;
   const median =
     eta.medianRemainingSeconds != null ? diagnostics?.median : undefined;
@@ -91,6 +95,8 @@ export const etaReasons: Record<string, string> = {
   disabled:
     'O cálculo do tempo de espera está desativado na configuração local.',
   'reading-history': 'A leitura inicial dos registros ainda está em andamento.',
+  'scope-changed':
+    'Uma nova mensagem alterou o pedido durante a execução. A estimativa anterior foi descartada. Ainda não há pelo menos 8 exemplos comparáveis com mensagens adicionais já conhecidas nesse ponto da tarefa.',
 };
 
 /** Suppress stale numerical predictions whenever execution is no longer confirmed. */
@@ -125,7 +131,8 @@ export function visibleEta(session: CodexSession): EtaPrediction | undefined {
 export function etaRangeLabel(eta: EtaPrediction | undefined): string {
   if (eta?.state === 'waiting') return 'Aguardando ação';
   if (eta?.state === 'completed') return '—';
-  if (eta?.state === 'estimating') return 'Calculando…';
+  if (eta?.state === 'estimating')
+    return eta.reason === 'scope-changed' ? 'Recalculando…' : 'Calculando…';
   if (
     eta?.state !== 'available' ||
     eta.minRemainingSeconds === null ||

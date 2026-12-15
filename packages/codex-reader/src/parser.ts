@@ -212,6 +212,7 @@ function applySessionRecord(
         requestedAt: nearRequest ? previous.requestedAt : null,
         startedAt: timestamp(data.started_at) ?? at,
         endedAt: null,
+        requestCount: nearRequest ? (previous.requestCount ?? 1) : 0,
       };
     }
     state.pendingCall = null;
@@ -280,10 +281,13 @@ function applySessionRecord(
           requestedAt: at,
           startedAt: null,
           endedAt: null,
+          requestCount: 1,
         };
         session.status = 'unknown';
         session.statusReason = 'request-without-start';
       } else {
+        previous.requestCount =
+          (previous.requestCount ?? (previous.prompt ? 1 : 0)) + 1;
         previous.prompt = prompt;
         previous.requestedAt = at;
       }

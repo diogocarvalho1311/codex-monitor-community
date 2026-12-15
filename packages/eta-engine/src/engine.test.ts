@@ -238,6 +238,104 @@ test('supported plan changes can increase ETA; steps are not assigned equal fixe
   estimator.close();
 });
 
+test('remaining time can move from five to four to eight minutes when another request changes the supported workload', () => {
+  const { estimator } = engine();
+  for (const [requestCount, duration] of [
+    [1, 360],
+    [2, 600],
+  ] as const) {
+    for (let index = 0; index < 8; index++) {
+      const run = task(duration, { requestCount });
+      run.checkpoints[0]!.requestCount = 1;
+      if (requestCount === 2)
+        run.checkpoints.push({
+          ...structuredClone(run.checkpoints[0]!),
+          activeSeconds: 10,
+          requestCount: 2,
+        });
+      estimator.ingest(run);
+    }
+  }
+  const current = task(null, { requestCount: 1 });
+  current.checkpoints[0]!.requestCount = 1;
+  const initial = estimator.predict(session(current), current, now);
+  assert.equal(initial.medianRemainingSeconds, 300);
+  const before = estimator.predict(session(current), current, now + 60000);
+  assert.equal(before.medianRemainingSeconds, 240);
+  current.requestCount = 2;
+  // Same clock tick and unchanged operation counts: the new request alone must invalidate the cache.
+  const after = estimator.predict(session(current), current, now + 60000);
+  assert.equal(after.medianRemainingSeconds, 480);
+  assert.equal(current.startedAt, iso(-60));
+  assert.equal(after.confidence, 'low');
+  assert(after.diagnostics!.limitations.includes('scope-change-unvalidated'));
+  assert.match(after.method!, /request-scope/);
+  estimator.close();
+});
+
+test('a scope change discards a cached ETA when only legacy counts or future-message landmarks support it', () => {
+  const { estimator } = engine(Array<number>(8).fill(360));
+  const current = task(null, { requestCount: 1 });
+  assert.equal(
+    estimator.predict(session(current), current, now).state,
+    'available',
+  );
+  for (let index = 0; index < 8; index++) {
+    const run = task(900, { requestCount: 2 });
+    run.checkpoints[0]!.requestCount = 1;
+    run.checkpoints.push({
+      ...structuredClone(run.checkpoints[0]!),
+      activeSeconds: 300,
+      requestCount: 2,
+    });
+    estimator.ingest(run);
+  }
+  // This historical task's final count is two, but that count was not known at the current age.
+  current.requestCount = 2;
+  const prediction = estimator.predict(session(current), current, now + 1000);
+  assert.equal(prediction.state, 'estimating');
+  assert.equal(prediction.reason, 'scope-changed');
+  assert.equal(prediction.medianRemainingSeconds, null);
+  assert.equal(prediction.minRemainingSeconds, null);
+  assert.equal(prediction.maxRemainingSeconds, null);
+  assert.equal(prediction.sampleSize, 0);
+  assert.equal(prediction.confidence, 'none');
+  const later = estimator.predict(session(current), current, now + 301000);
+  assert.equal(later.state, 'available');
+  assert.equal(later.sampleSize, 8);
+  estimator.close();
+});
+
+test('request counts and their past landmarks persist numerically, while legacy counts stay unknown', () => {
+  const store = new SqliteHistory(':memory:');
+  const legacy = task(360);
+  const updated = task(600, { requestCount: 2 });
+  updated.checkpoints[0]!.requestCount = 1;
+  updated.checkpoints.push({
+    ...structuredClone(updated.checkpoints[0]!),
+    activeSeconds: 60,
+    requestCount: 2,
+  });
+  store.save(legacy);
+  store.save(updated);
+  const loaded = store.load();
+  assert.equal(
+    loaded.find((item) => item.id === legacy.id)!.requestCount,
+    undefined,
+  );
+  assert.equal(loaded.find((item) => item.id === updated.id)!.requestCount, 2);
+  assert.deepEqual(
+    loaded
+      .find((item) => item.id === updated.id)!
+      .checkpoints.map((point) => point.requestCount),
+    [1, 2],
+  );
+  const invalid = structuredClone(updated);
+  invalid.checkpoints[1]!.requestCount = 0;
+  assert.equal(validObservation(invalid), false);
+  store.close();
+});
+
 test('landmark matching never reads the final category or a future plan', () => {
   const current = task(null, {
     operations: { command: 0, test: 0, edit: 1, search: 0, tool: 0 },

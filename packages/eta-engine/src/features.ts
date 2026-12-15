@@ -34,6 +34,9 @@ export function activeSeconds(task: TaskObservation, now: number): number {
 
 /** Reject missing boundaries and invalid numeric metadata before any arithmetic or persistence. */
 export function validObservation(task: TaskObservation): boolean {
+  const requestsValid = (count: number | undefined) =>
+    count === undefined ||
+    (Number.isSafeInteger(count) && count >= 0 && count <= 10000000);
   const counts = (value: OperationCounts) =>
     Object.values(value).every(
       (n) => Number.isSafeInteger(n) && n >= 0 && n <= 10000000,
@@ -64,6 +67,7 @@ export function validObservation(task: TaskObservation): boolean {
     return false;
   if (
     !Number.isFinite(task.waitSeconds) ||
+    !requestsValid(task.requestCount) ||
     task.waitSeconds < 0 ||
     !counts(task.operations) ||
     !planValid(plan)
@@ -84,10 +88,16 @@ export function validObservation(task: TaskObservation): boolean {
   )
     return false;
   let last = -1;
+  let lastRequests = 0;
   for (const checkpoint of task.checkpoints) {
     if (
       !Number.isFinite(checkpoint.activeSeconds) ||
       checkpoint.activeSeconds < last ||
+      !requestsValid(checkpoint.requestCount) ||
+      (checkpoint.requestCount !== undefined &&
+        (checkpoint.requestCount < lastRequests ||
+          (task.requestCount !== undefined &&
+            checkpoint.requestCount > task.requestCount))) ||
       !counts(checkpoint.operations) ||
       !Number.isSafeInteger(checkpoint.errors) ||
       checkpoint.errors < 0 ||
@@ -95,6 +105,7 @@ export function validObservation(task: TaskObservation): boolean {
     )
       return false;
     last = checkpoint.activeSeconds;
+    lastRequests = checkpoint.requestCount ?? lastRequests;
   }
   return (
     task.endedAt === null ||

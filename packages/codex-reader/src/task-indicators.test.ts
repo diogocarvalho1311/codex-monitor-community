@@ -282,3 +282,48 @@ test('model switches within a task prevent misleading single-model historical ma
   event('task_complete', {}, 60);
   assert.equal(closed[0]!.reliable, false);
 });
+
+test('additional user requests create immediate numeric scope landmarks without resetting the execution clock', () => {
+  const { event, send, state, closed } = fixture();
+  event('user_message', { message: 'Synthetic initial request' }, 0);
+  // The second persisted schema is the same initial request, not additional work.
+  send(
+    'response_item',
+    {
+      type: 'message',
+      role: 'user',
+      content: [{ type: 'input_text', text: 'Synthetic initial request' }],
+    },
+    0.5,
+  );
+  assert.equal(state.session.latestTurn!.requestCount, 1);
+  event('task_started', {}, 1);
+  const originalStart = state.tracker.current!.startedAt;
+  const originalId = state.tracker.current!.id;
+  assert.equal(state.tracker.current!.requestCount, 1);
+  event(
+    'user_message',
+    { message: '# Context from my IDE setup:\n## Open tabs:\n- synthetic.ts' },
+    20,
+  );
+  event(
+    'user_message',
+    {
+      message:
+        '<send_user_message_question_reply>synthetic answer</send_user_message_question_reply>',
+    },
+    30,
+  );
+  assert.equal(state.session.latestTurn!.requestCount, 1);
+  event('user_message', { message: 'Synthetic additional task' }, 60);
+  assert.equal(state.tracker.current!.requestCount, 2);
+  assert.equal(state.tracker.current!.startedAt, originalStart);
+  assert.equal(state.tracker.current!.id, originalId);
+  assert.equal(state.session.status, 'running');
+  assert.equal(state.tracker.current!.checkpoints.at(-1)!.requestCount, 2);
+  assert.equal(state.tracker.current!.checkpoints.at(-1)!.activeSeconds, 59);
+  event('task_complete', {}, 120);
+  assert.equal(closed[0]!.requestCount, 2);
+  assert(closed[0]!.reliable);
+  assert(!JSON.stringify(closed).includes('Synthetic additional task'));
+});

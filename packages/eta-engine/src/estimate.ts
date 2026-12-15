@@ -59,10 +59,12 @@ export function estimate(
   const matches = comparableHistory(task, history, age, now);
   if (matches.residuals.length < 8)
     return abstain(
-      'unavailable',
-      matches.comparableTasks >= 8
-        ? 'tail-without-support'
-        : 'insufficient-history',
+      (task.requestCount ?? 0) > 1 ? 'estimating' : 'unavailable',
+      (task.requestCount ?? 0) > 1
+        ? 'scope-changed'
+        : matches.comparableTasks >= 8
+          ? 'tail-without-support'
+          : 'insufficient-history',
       now,
       matches.residuals.length,
       matches.comparableTasks,
@@ -150,6 +152,9 @@ export function estimate(
       ...medianReliability.limitations.map(
         (reason) => medianReasons[reason] ?? reason,
       ),
+      ...((task.requestCount ?? 0) > 1
+        ? (['scope-change-unvalidated'] as const)
+        : []),
     ]),
   ];
   return {
@@ -158,7 +163,9 @@ export function estimate(
     maxRemainingSeconds: max,
     medianRemainingSeconds: median,
     confidence:
-      reliability.level === 'low' || medianReliability.level === 'low'
+      (task.requestCount ?? 0) > 1 ||
+      reliability.level === 'low' ||
+      medianReliability.level === 'low'
         ? 'low'
         : reliability.level === 'high' && medianReliability.level === 'high'
           ? 'high'

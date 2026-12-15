@@ -99,6 +99,30 @@ test('frontend suppresses cached numeric predictions when disconnected/unknown, 
   );
 });
 
+test('a new request displays recalculation instead of a stale countdown or an initial-history label', () => {
+  const updated: CodexSession = {
+    ...session,
+    eta: {
+      ...available,
+      state: 'estimating',
+      reason: 'scope-changed',
+      minRemainingSeconds: null,
+      maxRemainingSeconds: null,
+      medianRemainingSeconds: null,
+      confidence: 'none',
+    },
+  };
+  const card = renderToStaticMarkup(<EtaDisplay session={updated} />);
+  assert(card.includes('Recalculando…'));
+  assert(card.includes('Novo pedido recebido'));
+  assert(!card.includes('3–6 min'));
+  const drawer = renderToStaticMarkup(<EtaDetails session={updated} />);
+  assert(drawer.includes('Recalculando o pedido atualizado'));
+  assert(drawer.includes('estimativa anterior foi descartada'));
+  assert(!drawer.includes('Lendo histórico'));
+  assert.equal(etaLabel(visibleEta({ ...updated, status: 'completed' })), '—');
+});
+
 test('minute precision rounds outward and rejects invalid intervals without fake zero estimates', () => {
   assert.equal(
     etaLabel({

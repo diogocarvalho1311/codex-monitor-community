@@ -49,6 +49,9 @@ function checkpoint(task: TaskObservation, at: string, force = false): void {
   if (previous && activeSeconds === previous.activeSeconds)
     task.checkpoints.pop();
   task.checkpoints.push({
+    ...(task.requestCount === undefined
+      ? {}
+      : { requestCount: task.requestCount }),
     activeSeconds,
     operations: { ...task.operations },
     errors: task.errors,
@@ -182,6 +185,7 @@ export function trackRecord(
           })
         : null;
     tracker.current = {
+      requestCount: session.latestTurn?.requestCount ?? 0,
       id: digest(`${session.id}:${id}:${start}`),
       turnId: id,
       projectId: session.project?.id ?? null,
@@ -256,6 +260,10 @@ export function trackRecord(
   task.eventCount++;
   const previousEventAt = task.lastEventAt;
   task.lastEventAt = at;
+  // The public reducer already excludes duplicate records, context wrappers and structured answers.
+  const requestCount = session.latestTurn?.requestCount ?? 0;
+  const requestChanged = requestCount > (task.requestCount ?? 0);
+  if (requestChanged) task.requestCount = requestCount;
   if (
     kind === 'task_complete' ||
     kind === 'turn_complete' ||
@@ -366,6 +374,6 @@ export function trackRecord(
     tracker.planSignature = structured.signature;
     changed = true;
   }
-  checkpoint(task, at, changed);
+  checkpoint(task, at, changed || requestChanged);
   return null;
 }

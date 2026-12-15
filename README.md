@@ -167,6 +167,12 @@ Uma previsão pode errar vários minutos. Confiança baixa e faixas amplas são
 mantidas quando a evidência exige isso. Não importamos o banco ou os resultados
 de outra pessoa para elevar artificialmente a confiança de uma instalação nova.
 
+Se você acrescentar um pedido durante a execução, a previsão anterior é
+invalidada e o tempo restante é reavaliado. Ele pode aumentar para considerar
+o trabalho atualizado. Sem histórico compatível, aparece **Recalculando…**
+com **Novo pedido recebido**. O início da execução e seu tempo decorrido são
+preservados. Não há um acréscimo fixo de minutos por mensagem.
+
 ```sh
 pnpm eta:report
 pnpm eta:review

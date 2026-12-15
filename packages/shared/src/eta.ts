@@ -12,6 +12,7 @@ export type EtaReason =
   | 'history-unavailable'
   | 'disabled'
   | 'reading-history'
+  | 'scope-changed'
   | null;
 
 /** Evidence missing or insufficient for at least medium confidence. */
@@ -25,7 +26,8 @@ export type EtaConfidenceLimitation =
   | 'high-error'
   | 'few-median-evaluations'
   | 'unmeasured-median-quality'
-  | 'high-median-error';
+  | 'high-median-error'
+  | 'scope-change-unvalidated';
 
 /** Quality of the median actually published online; old interval midpoints do not count. */
 export interface EtaMedianEvaluation {
@@ -126,6 +128,8 @@ export interface TaskPlan {
 }
 /** Metadata available at one instant; retained for comparison without future leakage. */
 export interface TaskCheckpoint {
+  /** Accepted requests known at this instant; absent means legacy metadata, never inferred from the final count. */
+  requestCount?: number;
   /** Observed active execution age in seconds, after known waits. */
   activeSeconds: number;
   /** Operations observed up to this checkpoint. */
@@ -137,6 +141,8 @@ export interface TaskCheckpoint {
 }
 /** Bounded metadata about one execution, suitable for local statistical storage. */
 export interface TaskObservation {
+  /** Accepted user requests in this execution; only the numeric count is persisted. */
+  requestCount?: number;
   /** Hash of session identity, turn identity and explicit start. */
   id: string;
   /** Turn identity for matching the public current task; not persisted by the store. */
