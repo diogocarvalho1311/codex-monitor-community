@@ -169,9 +169,12 @@ de outra pessoa para elevar artificialmente a confiança de uma instalação nov
 
 Se você acrescentar um pedido durante a execução, a previsão anterior é
 invalidada e o tempo restante é reavaliado. Ele pode aumentar para considerar
-o trabalho atualizado. Sem histórico compatível, aparece **Recalculando…**
-com **Novo pedido recebido**. O início da execução e seu tempo decorrido são
-preservados. Não há um acréscimo fixo de minutos por mensagem.
+o trabalho atualizado. Sem histórico compatível, aparece **Sem estimativa**
+com **Faltam exemplos após novo pedido**. Isso indica falta de base, não um
+cálculo ainda em andamento. Os detalhes mostram quantos exemplos existem e o
+mínimo de oito. A base é verificada automaticamente, mas apenas aguardar não
+garante uma previsão. O início da execução e seu tempo decorrido são preservados.
+Não há um acréscimo fixo de minutos por mensagem.
 
 ```sh
 pnpm eta:report

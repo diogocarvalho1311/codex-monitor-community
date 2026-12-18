@@ -99,28 +99,68 @@ test('frontend suppresses cached numeric predictions when disconnected/unknown, 
   );
 });
 
-test('a new request displays recalculation instead of a stale countdown or an initial-history label', () => {
-  const updated: CodexSession = {
+test('missing scope evidence stays explicit across refreshes and old backends without a pending or stale ETA', () => {
+  for (const state of ['unavailable', 'estimating'] as const) {
+    for (const seconds of [0, 30, 600, 3600]) {
+      const updated: CodexSession = {
+        ...session,
+        eta: {
+          ...available,
+          state,
+          reason: 'scope-changed',
+          minRemainingSeconds: null,
+          maxRemainingSeconds: null,
+          medianRemainingSeconds: null,
+          confidence: 'none',
+          comparableTasks: 7,
+          sampleSize: 3,
+          estimatedAt: new Date(
+            Date.parse(available.estimatedAt) + seconds * 1000,
+          ).toISOString(),
+        },
+      };
+      assert.equal(visibleEta(updated)!.state, 'unavailable');
+      assert.equal(etaLabel(updated.eta), 'Sem estimativa');
+      const card = renderToStaticMarkup(<EtaDisplay session={updated} />);
+      assert(card.includes('Sem estimativa'));
+      assert(card.includes('Faltam exemplos após novo pedido'));
+      assert(!card.includes('Recalculando'));
+      assert(!card.includes('3–6 min'));
+      const drawer = renderToStaticMarkup(<EtaDetails session={updated} />);
+      assert(drawer.includes('3 (mínimo: 8)'));
+      assert(drawer.includes('O cálculo terminou'));
+      assert(drawer.includes('estimativa anterior foi descartada'));
+      assert(!drawer.includes('Lendo histórico'));
+      assert.equal(
+        etaLabel(visibleEta({ ...updated, status: 'completed' })),
+        '—',
+      );
+      assert.equal(
+        etaLabel(visibleEta({ ...updated, status: 'waiting' })),
+        'Aguardando ação',
+      );
+    }
+  }
+});
+
+test('initial history reading still displays a pending calculation', () => {
+  const reading: CodexSession = {
     ...session,
     eta: {
       ...available,
       state: 'estimating',
-      reason: 'scope-changed',
+      reason: 'reading-history',
       minRemainingSeconds: null,
       maxRemainingSeconds: null,
       medianRemainingSeconds: null,
       confidence: 'none',
     },
   };
-  const card = renderToStaticMarkup(<EtaDisplay session={updated} />);
-  assert(card.includes('Recalculando…'));
-  assert(card.includes('Novo pedido recebido'));
-  assert(!card.includes('3–6 min'));
-  const drawer = renderToStaticMarkup(<EtaDetails session={updated} />);
-  assert(drawer.includes('Recalculando o pedido atualizado'));
-  assert(drawer.includes('estimativa anterior foi descartada'));
-  assert(!drawer.includes('Lendo histórico'));
-  assert.equal(etaLabel(visibleEta({ ...updated, status: 'completed' })), '—');
+  assert.equal(visibleEta(reading)!.state, 'estimating');
+  assert.equal(etaLabel(visibleEta(reading)), 'Calculando…');
+  const drawer = renderToStaticMarkup(<EtaDetails session={reading} />);
+  assert(drawer.includes('Lendo histórico'));
+  assert(!drawer.includes('Faltam exemplos após novo pedido'));
 });
 
 test('minute precision rounds outward and rejects invalid intervals without fake zero estimates', () => {

@@ -14,7 +14,7 @@ import { dateLabel } from '../session-presentation';
 import { Icon } from './Icon';
 import { TimeValue } from './TimeValue';
 
-/** Typical remaining time with explicit confidence; the full range remains in tooltip and drawer. */
+/** Typical remaining time or explicit missing evidence, with provenance in tooltip and drawer. */
 export function EtaDisplay({
   session,
 }: {
@@ -45,7 +45,7 @@ export function EtaDisplay({
         <TimeValue label={label} />
       </span>
       {eta?.reason === 'scope-changed' && (
-        <span className="eta-confidence">Novo pedido recebido</span>
+        <span className="eta-confidence">Faltam exemplos após novo pedido</span>
       )}
       {eta?.state === 'available' && (
         <>
@@ -77,13 +77,7 @@ export function EtaDetails({
       <dl className="detail-metadata">
         <div>
           <dt>Estado do cálculo</dt>
-          <dd>
-            {eta?.reason === 'scope-changed'
-              ? 'Recalculando o pedido atualizado'
-              : eta
-                ? etaStateLabels[eta.state]
-                : 'Não calculado'}
-          </dd>
+          <dd>{eta ? etaStateLabels[eta.state] : 'Não calculado'}</dd>
         </div>
         <div>
           <dt>Tempo de espera atual</dt>

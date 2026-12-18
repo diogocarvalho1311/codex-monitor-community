@@ -184,7 +184,7 @@ test(
       expanded.sessions[0]!.latestTurn!.startedAt,
       new Date(now - 60000).toISOString(),
     );
-    assert.equal(expanded.sessions[0]!.eta!.state, 'estimating');
+    assert.equal(expanded.sessions[0]!.eta!.state, 'unavailable');
     assert.equal(expanded.sessions[0]!.eta!.reason, 'scope-changed');
     assert.equal(expanded.sessions[0]!.eta!.medianRemainingSeconds, null);
     const wait = record(

@@ -96,13 +96,27 @@ export const etaReasons: Record<string, string> = {
     'O cálculo do tempo de espera está desativado na configuração local.',
   'reading-history': 'A leitura inicial dos registros ainda está em andamento.',
   'scope-changed':
-    'Uma nova mensagem alterou o pedido durante a execução. A estimativa anterior foi descartada. Ainda não há pelo menos 8 exemplos comparáveis com mensagens adicionais já conhecidas nesse ponto da tarefa.',
+    'Uma nova mensagem alterou o pedido durante a execução. A estimativa anterior foi descartada. O cálculo terminou, mas ainda não há pelo menos 8 exemplos comparáveis com mensagens adicionais já conhecidas nesse ponto da tarefa. A base é verificada automaticamente; apenas aguardar não garante uma nova estimativa.',
 };
 
-/** Suppress stale numerical predictions whenever execution is no longer confirmed. */
+/** Suppress stale values and normalize old backends that mislabeled missing scope evidence as pending. */
 export function visibleEta(session: CodexSession): EtaPrediction | undefined {
   const eta = session.eta;
   if (!eta) return undefined;
+  if (
+    session.status === 'running' &&
+    eta.state === 'estimating' &&
+    eta.reason === 'scope-changed'
+  )
+    return {
+      ...eta,
+      state: 'unavailable',
+      minRemainingSeconds: null,
+      maxRemainingSeconds: null,
+      medianRemainingSeconds: null,
+      confidence: 'none',
+      method: null,
+    };
   if (
     session.status === 'running' ||
     (eta.state === 'estimating' && eta.reason === 'reading-history')
@@ -131,8 +145,12 @@ export function visibleEta(session: CodexSession): EtaPrediction | undefined {
 export function etaRangeLabel(eta: EtaPrediction | undefined): string {
   if (eta?.state === 'waiting') return 'Aguardando ação';
   if (eta?.state === 'completed') return '—';
-  if (eta?.state === 'estimating')
-    return eta.reason === 'scope-changed' ? 'Recalculando…' : 'Calculando…';
+  if (
+    eta?.reason === 'scope-changed' &&
+    (eta.state === 'unavailable' || eta.state === 'estimating')
+  )
+    return 'Sem estimativa';
+  if (eta?.state === 'estimating') return 'Calculando…';
   if (
     eta?.state !== 'available' ||
     eta.minRemainingSeconds === null ||

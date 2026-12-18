@@ -293,13 +293,23 @@ test('a scope change discards a cached ETA when only legacy counts or future-mes
   // This historical task's final count is two, but that count was not known at the current age.
   current.requestCount = 2;
   const prediction = estimator.predict(session(current), current, now + 1000);
-  assert.equal(prediction.state, 'estimating');
+  assert.equal(prediction.state, 'unavailable');
   assert.equal(prediction.reason, 'scope-changed');
   assert.equal(prediction.medianRemainingSeconds, null);
   assert.equal(prediction.minRemainingSeconds, null);
   assert.equal(prediction.maxRemainingSeconds, null);
   assert.equal(prediction.sampleSize, 0);
   assert.equal(prediction.confidence, 'none');
+  // Repeated refreshes finish without evidence; time alone must not imply a pending calculation.
+  const unsupported = estimator.predict(
+    session(current),
+    current,
+    now + 120000,
+  );
+  assert.equal(unsupported.state, 'unavailable');
+  assert.equal(unsupported.reason, 'scope-changed');
+  assert.equal(unsupported.sampleSize, 0);
+  assert.equal(unsupported.medianRemainingSeconds, null);
   const later = estimator.predict(session(current), current, now + 301000);
   assert.equal(later.state, 'available');
   assert.equal(later.sampleSize, 8);

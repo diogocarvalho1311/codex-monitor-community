@@ -19,9 +19,16 @@ Uma mensagem adicional invalida o cache da estimativa imediatamente, preservando
 o início e o tempo já decorrido da execução. O histórico passa a exigir pelo
 menos oito exemplos com a mesma quantidade de pedidos conhecida naquele ponto.
 Contagens finais e mensagens recebidas mais tarde nunca substituem esses dados.
-Se faltar suporte, o painel mostra **Recalculando… / Novo pedido recebido**, sem
-reaproveitar o número do pedido anterior. A confiança permanece baixa enquanto
-a precisão desse caso não tiver validação separada.
+Se faltar suporte, a API retorna `unavailable` com motivo `scope-changed`, e o
+painel mostra **Sem estimativa / Faltam exemplos após novo pedido**, sem
+reaproveitar o número do pedido anterior. O cálculo já terminou; não está preso
+em uma fila. Os detalhes mostram a quantidade de exemplos e o mínimo de oito.
+O coletor verifica a base automaticamente e pode voltar a estimar se houver
+suporte, mas apenas aguardar não garante isso. `estimating` fica reservado à
+leitura inicial do histórico. A interface também reconhece respostas de versões
+anteriores que usavam esse estado indevidamente para `scope-changed`.
+A confiança permanece baixa enquanto a precisão desse caso não tiver validação
+separada.
 
 O monitor reconhece mensagens, não interpreta o esforço descrito no texto.
 Uma explicação curta e uma tarefa grande podem ambas alterar o pedido.

@@ -41,7 +41,7 @@ export function abstain(
   };
 }
 
-/** Estimate a conditional residual lifetime with optional supported landmark refinement. */
+/** Estimate a supported residual lifetime; missing evidence is abstention, never pending work. */
 export function estimate(
   task: TaskObservation,
   history: TaskObservation[],
@@ -59,7 +59,7 @@ export function estimate(
   const matches = comparableHistory(task, history, age, now);
   if (matches.residuals.length < 8)
     return abstain(
-      (task.requestCount ?? 0) > 1 ? 'estimating' : 'unavailable',
+      'unavailable',
       (task.requestCount ?? 0) > 1
         ? 'scope-changed'
         : matches.comparableTasks >= 8
