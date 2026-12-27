@@ -12,6 +12,7 @@ Variáveis já definidas no processo têm precedência.
 | `CODEX_MONITOR_ETA=0`            | Desliga o motor estatístico sem desligar o monitor.                  |
 | `CODEX_MONITOR_DATA_DIR`         | Diretório privado para SQLite, fora dos originais e do repositório.  |
 | `CODEX_MONITOR_AGENT_STATUS=0`   | Desliga a leitura opcional do Agent Status.                          |
+| `CODEX_MONITOR_LIVE_STATUS=0`    | Desliga a confirmação opcional pelo canal local do VS Code.          |
 | `CODEX_MONITOR_AGENT_STATUS_DIR` | Diretório local dos relatos opcionais.                               |
 | `CODEX_MONITOR_WEB_ORIGIN`       | Origem HTTPS exata de uma interface estática hospedada, sem caminho. |
 
@@ -36,6 +37,13 @@ ACLs da pasta do usuário; os bits POSIX não garantem as mesmas permissões.
   de acesso local do navegador; o modo local padrão não precisa dessa permissão.
 - **Chats ausentes:** envie uma mensagem, confirme a pasta de registros e aguarde
   a leitura inicial. Não confunda falta de arquivo com conclusão da tarefa.
+- **Chat ativo em Desconhecidas:** após dois minutos sem evidência de execução,
+  o monitor tenta confirmar o mesmo turno pelo canal local da extensão. Mantenha
+  o VS Code aberto. Sem uma confirmação recente, o estado continua desconhecido;
+  o monitor não prolonga a execução só porque a tarefa começou no passado.
+- **Monitoramento parcial:** consulte `/api/health` e os detalhes. Registros que
+  excedem o limite de 16 MiB são ignorados com memória limitada; isso pode afetar
+  o histórico e a estimativa. Esse aviso, sozinho, não indica falha de conexão.
 - **Leitura lenta ou arquivos vazios:** use uma instalação fora de pastas
   sincronizadas. Não copie registros privados para o projeto.
 - **WSL/SSH:** execute o coletor no mesmo ambiente dos registros. Acesso entre
@@ -48,3 +56,23 @@ ACLs da pasta do usuário; os bits POSIX não garantem as mesmas permissões.
   temporários; teste outra rede ou use uma implantação privada revisada, sem
   desativar proteções nem mudar DNS global como solução automática. Uma URL
   antiga deixa de funcionar após encerrar o túnel.
+
+## Confirmação local de execução
+
+O observador se conecta apenas a um roteador da extensão já existente. No macOS
+e Linux, verifica proprietário e permissões do socket em `CODEX_HOME/ipc`.
+No Windows, usa o named pipe local da extensão; o acesso depende das ACLs do
+sistema. Não inicia o Codex, não muda sua configuração e não expõe esse canal
+pela API HTTP. Desative com `CODEX_MONITOR_LIVE_STATUS=0` se necessário.
+
+Somente turnos conhecidos, sem conclusão e com evidência antiga são consultados,
+até 32 por vez. O observador solicita snapshots a cada cinco segundos e exige
+uma confirmação de até 15 segundos com o mesmo ID de turno. O protocolo interno
+da extensão pode mudar: versões desconhecidas e estados ambíguos são ignorados.
+O motor estatístico continua exigindo seus próprios limites e metadados válidos.
+
+As mensagens locais podem conter histórico; o processamento usa limite de
+16 MiB por frame, descarta frames maiores e retém apenas IDs, revisão, estado
+e horário da confirmação em memória. Não salva nem envia esse conteúdo para
+Cloudflare, GitHub ou o banco estatístico. O estado confirmado segue para o
+painel pelo mesmo acesso local ou móvel que o usuário já configurou.

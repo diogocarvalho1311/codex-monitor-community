@@ -4,6 +4,8 @@ import { SessionMonitor } from '@codex-monitor/codex-reader';
 import { AgentStatusReader } from './agent-status.js';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
+import { LiveStatusReader } from './live-status.js';
+import { SessionTitleReader } from './session-titles.js';
 
 const value = process.env.SERVER_PORT ?? '4317';
 if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 65535) {
@@ -16,6 +18,8 @@ const monitor = new EtaMonitor(
   reader,
   createEtaEngine(),
   new AgentStatusReader(),
+  new SessionTitleReader(),
+  new LiveStatusReader(),
 );
 const webOrigin = process.env.CODEX_MONITOR_WEB_ORIGIN;
 const assetsDirectory = fileURLToPath(

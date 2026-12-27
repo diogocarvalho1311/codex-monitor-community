@@ -23,6 +23,10 @@ export const statusReasons: Record<string, string> = {
   'explicit-input-response': 'Resposta à solicitação registrada.',
   'stale-execution-evidence':
     'Sem evidência recente suficiente para confirmar execução ou espera.',
+  'live-execution-confirmed':
+    'A extensão confirmou este turno em execução pelo canal local. Os arquivos podem ficar sem atualização durante o processamento.',
+  'live-user-action-request':
+    'A extensão confirmou que este turno aguarda uma resposta ou aprovação pelo canal local.',
   'reading-history': 'A leitura inicial do arquivo ainda está em andamento.',
   'metadata-only': 'Sessão existente, sem tarefa ativa confirmada.',
   'request-without-start':

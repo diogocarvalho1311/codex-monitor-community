@@ -83,6 +83,14 @@ Não precisa instalar hooks nem pedir que cada chat publique um status.
 Chats vazios ou sem registros persistidos não podem aparecer. A existência de
 um arquivo não prova que a janela do chat está aberta.
 
+Algumas etapas passam vários minutos sem gravar eventos. Quando um turno fica
+sem evidência recente, o coletor tenta confirmar esse mesmo turno pelo canal
+local de uma extensão já aberta. A confirmação expira em 15 segundos sem
+renovação e é descartada se o canal cair. Nenhum comando, prompt ou aprovação
+é enviado ao Codex. Se o canal não existir ou não for compatível, a leitura
+dos arquivos continua e o estado pode ser **Desconhecida**. Os detalhes
+indicam quando a execução foi confirmada pelo canal local.
+
 Se você usa WSL, SSH ou um ambiente remoto, os registros podem estar nesse
 ambiente. Execute o monitor onde os arquivos estão acessíveis. Não copie
 conversas para o repositório. Veja [configuração](docs/configuration.md).

@@ -8,6 +8,7 @@ import { resolveSessionsDirectory } from '@codex-monitor/codex-reader';
 import type { MonitorSource } from './api.js';
 import type { AgentStatusReader } from './agent-status.js';
 import { SessionTitleReader } from './session-titles.js';
+import type { LiveStatusReader } from './live-status.js';
 
 /** Reject a configured statistics destination inside Codex's original data or sessions root. */
 function historyPath(): string {
@@ -76,11 +77,13 @@ export class EtaMonitor implements MonitorSource {
     private readonly engine: EtaEngine,
     private readonly activities?: AgentStatusReader,
     private readonly titles = new SessionTitleReader(),
+    private readonly live?: LiveStatusReader,
   ) {
     this.value = reader.snapshot();
     this.unsubscribe = [
       reader.subscribeTasks((task) => engine.ingest(task)),
       reader.subscribe(() => this.refresh()),
+      ...(live ? [live.subscribe(() => this.refresh())] : []),
     ];
     this.timer = setInterval(() => this.refresh(), 5000);
     this.timer.unref();
@@ -100,6 +103,8 @@ export class EtaMonitor implements MonitorSource {
     return current
       ? {
           ...detail,
+          status: current.status,
+          statusReason: current.statusReason,
           ...(current.eta ? { eta: current.eta } : {}),
           ...(current.activity ? { activity: current.activity } : {}),
           ...(current.title ? { title: current.title } : {}),
@@ -115,12 +120,14 @@ export class EtaMonitor implements MonitorSource {
     };
   }
 
-  /** Poll optional reports every five seconds; ETA's independent cache retains its ten-second cadence. */
+  /** Merge optional live confirmations for stale turns; ETA still requires matching file-derived boundaries. */
   refresh(now = Date.now()): void {
     if (this.stopped) return;
     const snapshot = this.reader.snapshot();
     this.titles.refresh();
-    const sessions = snapshot.sessions.map((session) => {
+    this.live?.track(snapshot.sessions);
+    const sessions = snapshot.sessions.map((original) => {
+      const session = this.live?.read(original) ?? original;
       const activity = this.activities?.read(session, now);
       const title = this.titles.read(session.id);
       return {
@@ -157,5 +164,6 @@ export class EtaMonitor implements MonitorSource {
     for (const unsubscribe of this.unsubscribe) unsubscribe();
     this.listeners.clear();
     this.engine.close();
+    this.live?.stop();
   }
 }
