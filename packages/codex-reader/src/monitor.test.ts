@@ -449,3 +449,45 @@ test('text is bounded and common private paths and assignments are redacted', ()
     join(codexHome, 'sessions'),
   );
 });
+
+test('metadata prefixes expose every known session before a large historical file finishes, within the same byte budget', async (context) => {
+  const directory = await mkdtemp(join(tmpdir(), 'codex-prefix-test-'));
+  const large =
+    metadata('synthetic-large') +
+    record('synthetic_padding', { text: 'x'.repeat(200000) });
+  const small =
+    metadata('synthetic-small') +
+    event('task_started', { turn_id: 'small-turn' });
+  await writeFile(join(directory, 'a-large.jsonl'), large);
+  await writeFile(join(directory, 'z-small.jsonl'), small);
+  const monitor = new SessionMonitor({
+    sessionsDir: directory,
+    watch: false,
+    maxBytesPerPass: 65536,
+    pollIntervalMs: 60000,
+  });
+  context.after(async () => {
+    await monitor.stop();
+    await rm(directory, { recursive: true, force: true });
+  });
+  let early = false;
+  monitor.subscribe(() => {
+    const snapshot = monitor.snapshot();
+    if (snapshot.health.lastScanAt !== null || snapshot.sessions.length !== 2)
+      return;
+    assert.equal(
+      snapshot.sessions.find((s) => s.id === 'synthetic-large')!
+        .historyComplete,
+      false,
+    );
+    assert.equal(
+      snapshot.sessions.find((s) => s.id === 'synthetic-small')!.status,
+      'running',
+    );
+    assert(snapshot.health.bytesRead <= 65536 + Buffer.byteLength(small));
+    early = true;
+  });
+  await monitor.start();
+  assert(early);
+  assert.equal(await readFile(join(directory, 'a-large.jsonl'), 'utf8'), large);
+});

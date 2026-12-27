@@ -183,3 +183,24 @@ test('input attention and errors are distinct from execution and old activity is
   assert(markup.includes('Revisão de arquivos'));
   assert(!markup.includes('Revisando arquivos'));
 });
+
+test('a native input confirmation stays visible while historical files are loading', async () => {
+  const { InputNotice } = await import('./components/InputNotice');
+  const { sessionAttention } = await import('./session-attention');
+  const live: CodexSession = {
+    ...session,
+    historyComplete: false,
+    status: 'waiting',
+    statusReason: 'live-user-action-request',
+  };
+  assert.equal(sessionAttention(live), 'input');
+  const html = renderToStaticMarkup(<InputNotice session={live} />);
+  assert(html.includes('Precisa da sua resposta'));
+  assert(html.includes('resposta ou aprovação pendente'));
+  assert.equal(
+    renderToStaticMarkup(
+      <InputNotice session={{ ...live, statusReason: 'reading-history' }} />,
+    ),
+    '',
+  );
+});

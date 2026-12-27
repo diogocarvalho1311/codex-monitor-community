@@ -105,6 +105,7 @@ export class EtaMonitor implements MonitorSource {
           ...detail,
           status: current.status,
           statusReason: current.statusReason,
+          latestTurn: current.latestTurn,
           ...(current.eta ? { eta: current.eta } : {}),
           ...(current.activity ? { activity: current.activity } : {}),
           ...(current.title ? { title: current.title } : {}),

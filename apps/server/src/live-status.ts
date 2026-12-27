@@ -20,17 +20,19 @@ function object(value: unknown): Record<string, unknown> {
 
 interface Confirmation {
   turnId: string;
+  startedAt: string | null;
   status: 'running' | 'waiting';
   observedAt: number;
   owner: string;
   revision: number;
 }
 
-/** Retain only active status for the exact recorded turn; discard all conversation content. */
+/** Match a recorded turn, or require an explicit live turn and start while file history is still loading. */
 function confirmation(
   value: unknown,
-  turnId: string,
-): Pick<Confirmation, 'turnId' | 'status'> | null {
+  expectedTurn: string | null,
+  now: number,
+): Pick<Confirmation, 'turnId' | 'startedAt' | 'status'> | null {
   const state = object(value);
   const runtime = object(state.threadRuntimeStatus);
   if (runtime.type !== 'active' || !Array.isArray(runtime.activeFlags))
@@ -54,9 +56,26 @@ function confirmation(
     .map(object)
     .filter((turn) => turn.status === 'inProgress');
   const activeIds = new Set(active.map((turn) => turn.turnId));
-  if (activeIds.size !== 1 || !activeIds.has(turnId)) return null;
+  const turnId = active[0]?.turnId;
+  if (
+    activeIds.size !== 1 ||
+    typeof turnId !== 'string' ||
+    !/^[A-Za-z0-9_-]{1,128}$/.test(turnId) ||
+    (expectedTurn !== null && turnId !== expectedTurn)
+  )
+    return null;
+  const started = active[0]?.turnStartedAtMs;
+  const startedAt =
+    typeof started === 'number' &&
+    Number.isSafeInteger(started) &&
+    started > 0 &&
+    started <= now + 60000
+      ? new Date(started).toISOString()
+      : null;
+  if (expectedTurn === null && !startedAt) return null;
   return {
     turnId,
+    startedAt,
     status: runtime.activeFlags.some(
       (flag) => flag === 'waitingOnApproval' || flag === 'waitingOnUserInput',
     )
@@ -74,7 +93,7 @@ export class LiveStatusReader {
   private clientId: string | null = null;
   private initializeId: string | null = null;
   private attemptedAt = -Infinity;
-  private readonly candidates = new Map<string, string>();
+  private readonly candidates = new Map<string, string | null>();
   private readonly requestedAt = new Map<string, number>();
   private readonly confirmations = new Map<string, Confirmation>();
   private readonly listeners = new Set<() => void>();
@@ -111,7 +130,7 @@ export class LiveStatusReader {
 
   private readonly now: () => number;
 
-  /** Refresh only stale, unclosed VS Code turns; fresh file-based classification remains authoritative. */
+  /** Observe known VS Code session IDs during initial replay or when execution evidence becomes stale. */
   track(sessions: CodexSession[]): void {
     if (this.stopped || !this.path) return;
     const next = new Map(
@@ -119,16 +138,24 @@ export class LiveStatusReader {
         .filter(
           (session) =>
             session.source === 'vscode' &&
-            session.historyComplete &&
-            session.status === 'unknown' &&
-            ['stale-execution-evidence', 'unreadable-record'].includes(
-              session.statusReason,
-            ) &&
-            session.latestTurn?.startedAt &&
-            !session.latestTurn.endedAt,
+            ((!session.historyComplete &&
+              session.status === 'unknown' &&
+              session.statusReason === 'reading-history') ||
+              (session.status === 'unknown' &&
+                ['stale-execution-evidence', 'unreadable-record'].includes(
+                  session.statusReason,
+                ) &&
+                session.latestTurn?.startedAt &&
+                !session.latestTurn.endedAt)),
         )
         .slice(0, maxSessions)
-        .map((session) => [session.id, session.latestTurn!.id]),
+        .map(
+          (session) =>
+            [
+              session.id,
+              session.historyComplete ? session.latestTurn!.id : null,
+            ] as const,
+        ),
     );
     for (const [id, turn] of this.candidates) {
       if (next.get(id) === turn) continue;
@@ -157,9 +184,39 @@ export class LiveStatusReader {
           this.follow(id, true);
   }
 
-  /** Promote only a fresh, matching positive runtime confirmation; originals and statistical metadata are untouched. */
+  /** Apply fresh positive evidence; live-only boundaries never mark file history complete or enable ETA. */
   read(session: CodexSession): CodexSession {
     const live = this.confirmations.get(session.id);
+    if (
+      !live ||
+      !this.socket ||
+      this.socket.destroyed ||
+      this.now() < live.observedAt ||
+      this.now() - live.observedAt > freshnessMs
+    )
+      return session;
+    if (
+      !session.historyComplete &&
+      session.status === 'unknown' &&
+      session.statusReason === 'reading-history' &&
+      this.candidates.get(session.id) === null &&
+      live.startedAt
+    )
+      return {
+        ...session,
+        status: live.status,
+        statusReason:
+          live.status === 'waiting'
+            ? 'live-user-action-request'
+            : 'live-execution-confirmed',
+        latestTurn: {
+          id: live.turnId,
+          prompt: null,
+          requestedAt: null,
+          startedAt: live.startedAt,
+          endedAt: null,
+        },
+      };
     if (
       !live ||
       !session.latestTurn ||
@@ -372,7 +429,9 @@ export class LiveStatusReader {
     if (change.type === 'snapshot') {
       const state = object(change.conversationState);
       const live =
-        state.id === id ? confirmation(state, this.candidates.get(id)!) : null;
+        state.id === id
+          ? confirmation(state, this.candidates.get(id) ?? null, this.now())
+          : null;
       this.confirmations.delete(id);
       if (live)
         this.confirmations.set(id, {
@@ -391,11 +450,18 @@ export class LiveStatusReader {
         !Array.isArray(change.patches) ||
         change.patches.some((patch: unknown) => {
           const path = object(patch).path;
+          if (!Array.isArray(path)) return true;
+          const field = path.at(-1);
+          const turnField =
+            typeof field === 'string' &&
+            ['status', 'turnId', 'turnStartedAtMs'].includes(field);
           return (
-            !Array.isArray(path) ||
             !path.length ||
             path[0] === 'threadRuntimeStatus' ||
-            path.includes('status') ||
+            // A tool finishing is not a turn finishing: only invalidate turn-level fields.
+            (turnField &&
+              ((path[0] === 'turns' && path.length === 3) ||
+                (path[0] === 'turnHistory' && path.length === 5))) ||
             (path[0] === 'turnHistory' && path.length < 5) ||
             (path[0] === 'turns' && path.length < 3)
           );

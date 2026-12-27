@@ -91,6 +91,11 @@ renovação e é descartada se o canal cair. Nenhum comando, prompt ou aprovaç�
 dos arquivos continua e o estado pode ser **Desconhecida**. Os detalhes
 indicam quando a execução foi confirmada pelo canal local.
 
+Na inicialização, os metadados de todas as sessões são descobertos antes da
+releitura dos arquivos grandes. A extensão pode confirmar o turno atual durante
+essa carga. O histórico continua marcado como incompleto e o tempo de espera
+permanece sem número até haver dados suficientes para o motor estatístico.
+
 Se você usa WSL, SSH ou um ambiente remoto, os registros podem estar nesse
 ambiente. Execute o monitor onde os arquivos estão acessíveis. Não copie
 conversas para o repositório. Veja [configuração](docs/configuration.md).

@@ -5,6 +5,7 @@ import type {
   TaskObservation,
 } from '@codex-monitor/shared';
 import type { HistoryStore } from './history.js';
+import { statisticalRecord } from './history.js';
 import { activeSeconds, validObservation } from './features.js';
 import { abstain, estimate } from './estimate.js';
 import { shadowEstimates } from './experiment.js';
@@ -53,6 +54,9 @@ export class EtaEngine {
     if (store) {
       try {
         this.history = store.load();
+        // Replay of retained identical metadata must not repeat SQLite writes and global scoring.
+        for (const task of this.history)
+          this.recorded.set(task.id, JSON.stringify(statisticalRecord(task)));
         this.health = store.metrics();
       } catch {
         this.fail();
@@ -60,7 +64,7 @@ export class EtaEngine {
     }
   }
 
-  /** Persist newly closed metadata, deduplicating replay/forks and excluding invalid durations. */
+  /** Persist changed terminal metadata; skip identical persisted replay, including after restart. */
   ingest(task: TaskObservation): void {
     if (
       !this.store ||
@@ -69,7 +73,7 @@ export class EtaEngine {
       !validObservation(task)
     )
       return;
-    const signature = JSON.stringify(task);
+    const signature = JSON.stringify(statisticalRecord(task));
     if (this.recorded.get(task.id) === signature) return;
     try {
       this.store.save(task);

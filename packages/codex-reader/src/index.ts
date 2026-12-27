@@ -332,11 +332,41 @@ export class SessionMonitor {
         readFailed = true;
       }
     }
+    // Discover all small metadata prefixes before replaying large historical files.
+    // The prefix consumes the same per-file scan budget and never establishes complete history.
+    const prefixes = new Map<string, { bytes: number; backlog: boolean }>();
+    for (const path of paths) {
+      if (this.stopped) break;
+      if (this.cursors.has(path)) continue;
+      try {
+        const pending = await this.read(
+          path,
+          root,
+          Math.min(65536, this.options.maxBytesPerPass),
+        );
+        prefixes.set(path, {
+          bytes: this.cursors.get(path)?.offset ?? 0,
+          backlog: pending,
+        });
+      } catch {
+        readFailed = true;
+      }
+    }
+    if (prefixes.size) {
+      this.health.files = this.cursors.size;
+      this.notify();
+    }
     let backlog = false;
     for (const path of paths) {
       if (this.stopped) break;
       try {
-        backlog = (await this.read(path, root)) || backlog;
+        const prefix = prefixes.get(path);
+        if (prefix && !prefix.backlog) continue;
+        const budget = this.options.maxBytesPerPass - (prefix?.bytes ?? 0);
+        backlog =
+          (budget > 0
+            ? await this.read(path, root, budget)
+            : Boolean(prefix?.backlog)) || backlog;
       } catch {
         readFailed = true;
         const cursor = this.cursors.get(path);
@@ -373,8 +403,12 @@ export class SessionMonitor {
     if (backlog) this.schedule(0);
   }
 
-  /** Open originals only with O_RDONLY; check containment and inode before reading. */
-  private async read(path: string, root: string): Promise<boolean> {
+  /** Read at most the remaining scan budget using O_RDONLY, with containment and inode checks. */
+  private async read(
+    path: string,
+    root: string,
+    budget = this.options.maxBytesPerPass,
+  ): Promise<boolean> {
     const actual = await realpath(path);
     const rel = relative(root, actual);
     if (
@@ -421,10 +455,7 @@ export class SessionMonitor {
         this.cursors.set(path, cursor);
       }
       cursor.readable = true;
-      const end = Math.min(
-        stat.size,
-        cursor.offset + this.options.maxBytesPerPass,
-      );
+      const end = Math.min(stat.size, cursor.offset + budget);
       while (cursor.offset < end && !this.stopped) {
         const buffer = Buffer.allocUnsafe(
           Math.min(64 * 1024, end - cursor.offset),

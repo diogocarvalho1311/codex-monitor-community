@@ -30,8 +30,8 @@ export interface HistoryStore {
   close(): void;
 }
 
-/** Narrow persistent projection: turn IDs, prompts, paths, names and raw payloads are omitted. */
-function statisticalRecord(task: TaskObservation): TaskObservation {
+/** Canonical persisted/comparable metadata; raw turn IDs, prompts, paths and payloads are omitted. */
+export function statisticalRecord(task: TaskObservation): TaskObservation {
   return {
     ...(task.requestCount === undefined
       ? {}

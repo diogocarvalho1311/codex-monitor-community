@@ -65,14 +65,19 @@ No Windows, usa o named pipe local da extensão; o acesso depende das ACLs do
 sistema. Não inicia o Codex, não muda sua configuração e não expõe esse canal
 pela API HTTP. Desative com `CODEX_MONITOR_LIVE_STATUS=0` se necessário.
 
-Somente turnos conhecidos, sem conclusão e com evidência antiga são consultados,
-até 32 por vez. O observador solicita snapshots a cada cinco segundos e exige
-uma confirmação de até 15 segundos com o mesmo ID de turno. O protocolo interno
+São consultadas até 32 sessões conhecidas por vez. Após a leitura completa, a
+confirmação exige o mesmo turno registrado, sem conclusão e com evidência
+antiga. Durante a carga inicial, exige o ID da sessão descoberto nos metadados
+e um turno ativo com ID e início explícitos fornecidos pela extensão. O histórico
+continua incompleto e o ETA não recebe uma previsão numérica nessa fase.
+
+O observador solicita snapshots a cada cinco segundos e exige uma confirmação
+de até 15 segundos. O protocolo interno
 da extensão pode mudar: versões desconhecidas e estados ambíguos são ignorados.
 O motor estatístico continua exigindo seus próprios limites e metadados válidos.
 
 As mensagens locais podem conter histórico; o processamento usa limite de
 16 MiB por frame, descarta frames maiores e retém apenas IDs, revisão, estado
-e horário da confirmação em memória. Não salva nem envia esse conteúdo para
-Cloudflare, GitHub ou o banco estatístico. O estado confirmado segue para o
+e horários de início e confirmação em memória. Não salva nem envia esse conteúdo
+para Cloudflare, GitHub ou o banco estatístico. O estado confirmado segue para o
 painel pelo mesmo acesso local ou móvel que o usuário já configurou.

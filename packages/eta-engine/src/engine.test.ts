@@ -744,3 +744,44 @@ test('mismatched public and statistical task starts abstain rather than time ano
   );
   estimator.close();
 });
+
+test('restart replay skips identical persisted metadata and scoring but still ingests corrected or enriched observations', () => {
+  const store = new SqliteHistory(':memory:');
+  const completed = task(360, { requestCount: 1 });
+  store.save(completed);
+  let writes = 0;
+  let scores = 0;
+  const save = store.save.bind(store);
+  const metrics = store.metrics.bind(store);
+  store.save = (run) => {
+    writes++;
+    save(run);
+  };
+  store.metrics = (cohort) => {
+    scores++;
+    return metrics(cohort);
+  };
+  const estimator = new EtaEngine(store);
+  assert.equal(scores, 1);
+  // SQLite omits the raw turn ID; its absence cannot make an unchanged replay look new.
+  estimator.ingest(structuredClone(completed));
+  estimator.ingest({
+    ...structuredClone(completed),
+    turnId: 'synthetic-replayed-id',
+  });
+  assert.equal(writes, 0);
+  assert.equal(scores, 1);
+  const corrected = structuredClone(completed);
+  corrected.errors++;
+  estimator.ingest(corrected);
+  assert.equal(writes, 1);
+  assert.equal(scores, 2);
+  estimator.ingest(corrected);
+  assert.equal(writes, 1);
+  assert.equal(store.load()[0]!.errors, corrected.errors);
+  const enriched = { ...corrected, requestCount: 2 };
+  estimator.ingest(enriched);
+  assert.equal(writes, 2);
+  assert.equal(store.load()[0]!.requestCount, 2);
+  estimator.close();
+});

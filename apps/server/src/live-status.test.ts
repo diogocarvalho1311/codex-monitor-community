@@ -141,6 +141,7 @@ async function fixture(context: TestContext) {
               entitiesByKey: {
                 tail: {
                   turnId,
+                  turnStartedAtMs: initialNow - 1200000,
                   status: 'inProgress',
                   items: [
                     { text: 'Synthetic private sentinel never retained' },
@@ -274,7 +275,20 @@ test('content patches do not refresh liveness, status changes and revision gaps 
   f.send(patch(1, 2, ['title']));
   await sleep(20);
   assert.equal(f.reader.read(stale).status, 'running');
-  f.send(patch(2, 3, ['threadRuntimeStatus', 'type']));
+  f.send(
+    patch(2, 3, [
+      'turnHistory',
+      'history',
+      'entitiesByKey',
+      'tail',
+      'items',
+      'synthetic-command',
+      'status',
+    ]),
+  );
+  await sleep(20);
+  assert.equal(f.reader.read(stale).status, 'running');
+  f.send(patch(3, 4, ['threadRuntimeStatus', 'type']));
   await until(() => f.reader.read(stale).status === 'unknown');
   f.send(f.snapshot());
   await until(() => f.reader.read(stale).status === 'running');
@@ -381,4 +395,36 @@ test('silent file turn → live confirmation → HTTP and SSE counts agree with 
     await fetch(base + '/api/sessions/' + stale.id)
   ).json()) as SessionDetails;
   assert.equal(afterDisconnect.status, 'unknown');
+});
+
+test('initial history can show an explicitly active native turn without enabling ETA or retaining an old prompt', async (context) => {
+  const f = await fixture(context);
+  const loading: CodexSession = {
+    ...stale,
+    historyComplete: false,
+    statusReason: 'reading-history',
+    latestTurn: null,
+  };
+  f.reader.track([loading]);
+  const future = f.snapshot();
+  future.params.change.conversationState.turnHistory.history.entitiesByKey.tail.turnStartedAtMs =
+    initialNow + 60001;
+  f.send(future);
+  await sleep(30);
+  assert.equal(f.reader.read(loading).status, 'unknown');
+  f.send(f.snapshot());
+  await until(() => f.reader.read(loading).status === 'running');
+  const live = f.reader.read(loading);
+  assert.equal(live.historyComplete, false);
+  assert.equal(live.latestTurn!.id, 'synthetic-turn');
+  assert.equal(live.latestTurn!.startedAt, stale.latestTurn!.startedAt);
+  assert.equal(live.latestTurn!.prompt, null);
+  const estimator = new EtaEngine(null);
+  const eta = estimator.predict(live, null);
+  assert.equal(eta.state, 'estimating');
+  assert.equal(eta.reason, 'reading-history');
+  assert.equal(eta.medianRemainingSeconds, null);
+  estimator.close();
+  f.disconnect();
+  await until(() => f.reader.read(loading).status === 'unknown');
 });

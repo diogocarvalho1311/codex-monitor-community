@@ -14,9 +14,12 @@ export function InputNotice({
     <span
       className="needs-input-notice"
       title={
-        session.pendingInput?.kind === 'approval'
-          ? 'Uma aprovação sua está pendente.'
-          : 'Há uma pergunta registrada ainda sem resposta identificada.'
+        !session.pendingInput &&
+        session.statusReason === 'live-user-action-request'
+          ? 'A extensão informa que há uma resposta ou aprovação pendente.'
+          : session.pendingInput?.kind === 'approval'
+            ? 'Uma aprovação sua está pendente.'
+            : 'Há uma pergunta registrada ainda sem resposta identificada.'
       }
     >
       <Icon name="help" size={15} />
